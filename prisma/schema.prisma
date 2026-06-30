@@ -1,0 +1,160 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [postgis]
+}
+
+enum UserRole {
+  BUYER
+  BUSINESS
+}
+
+enum OrderStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  READY
+  DELIVERED
+  CANCELLED
+}
+
+enum ReviewTargetType {
+  BUSINESS
+  BUYER
+}
+
+enum NotificationType {
+  NEW_ORDER
+  ORDER_ACCEPTED
+  ORDER_REJECTED
+  ORDER_READY
+  ORDER_DELIVERED
+  NEW_REVIEW
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         UserRole
+  fullName     String   @map("full_name")
+  phone        String?
+  avatarUrl    String?  @map("avatar_url")
+  lat          Float?
+  lng          Float?
+  fcmToken     String?  @map("fcm_token")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt       @map("updated_at")
+
+  business      Business?
+  orders        Order[]       @relation("BuyerOrders")
+  reviewsGiven  Review[]      @relation("ReviewsGiven")
+  notifications Notification[]
+
+  @@map("users")
+}
+
+model Business {
+  id            String   @id @default(uuid())
+  ownerId       String   @unique @map("owner_id")
+  name          String
+  description   String
+  history       String?
+  lat           Float
+  lng           Float
+  schedule      Json
+  contactInfo   Json     @map("contact_info")
+  ordersEnabled Boolean  @default(false) @map("orders_enabled")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt       @map("updated_at")
+
+  owner    User      @relation(fields: [ownerId], references: [id])
+  products Product[]
+  orders   Order[]   @relation("BusinessOrders")
+  reviews  Review[]  @relation("BusinessReviews")
+
+  @@map("businesses")
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  businessId  String   @map("business_id")
+  name        String
+  description String
+  price       Decimal  @db.Decimal(10, 2)
+  stock       Int      @default(0)
+  imageUrl    String?  @map("image_url")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt       @map("updated_at")
+
+  business   Business    @relation(fields: [businessId], references: [id])
+  orderItems OrderItem[]
+
+  @@map("products")
+}
+
+model Order {
+  id         String      @id @default(uuid())
+  buyerId    String      @map("buyer_id")
+  businessId String      @map("business_id")
+  status     OrderStatus @default(PENDING)
+  total      Decimal     @db.Decimal(10, 2)
+  pickupTime DateTime    @map("pickup_time")
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt       @map("updated_at")
+
+  buyer    User        @relation("BuyerOrders", fields: [buyerId], references: [id])
+  business Business    @relation("BusinessOrders", fields: [businessId], references: [id])
+  items    OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String  @id @default(uuid())
+  orderId     String  @map("order_id")
+  productId   String  @map("product_id")
+  productName String  @map("product_name")
+  quantity    Int
+  unitPrice   Decimal @map("unit_price") @db.Decimal(10, 2)
+
+  order   Order   @relation(fields: [orderId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
+}
+
+model Review {
+  id           String           @id @default(uuid())
+  reviewerId   String           @map("reviewer_id")
+  targetId     String           @map("target_id")
+  targetType   ReviewTargetType @map("target_type")
+  rating       Int
+  comment      String?
+  createdAt    DateTime         @default(now()) @map("created_at")
+
+  reviewer User      @relation("ReviewsGiven", fields: [reviewerId], references: [id])
+  business Business? @relation("BusinessReviews", fields: [targetId], references: [id], map: "review_business_fk")
+
+  @@unique([reviewerId, targetId, targetType])
+  @@map("reviews")
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String           @map("user_id")
+  type      NotificationType
+  payload   Json
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("notifications")
+}
