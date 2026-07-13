@@ -43,7 +43,10 @@ model User {
   passwordHash String   @map("password_hash")
   role         UserRole
   fullName     String   @map("full_name")
+  rut          String   @unique
+  birthDate    DateTime @map("birth_date")
   phone        String?
+  address      String?
   avatarUrl    String?  @map("avatar_url")
   lat          Float?
   lng          Float?
@@ -63,6 +66,8 @@ model Business {
   id            String   @id @default(uuid())
   ownerId       String   @unique @map("owner_id")
   name          String
+  businessRut   String   @unique @map("business_rut")
+  category      String
   description   String
   history       String?
   lat           Float
@@ -70,6 +75,7 @@ model Business {
   schedule      Json
   contactInfo   Json     @map("contact_info")
   ordersEnabled Boolean  @default(false) @map("orders_enabled")
+  isVerified    Boolean  @default(false) @map("is_verified")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt       @map("updated_at")
 

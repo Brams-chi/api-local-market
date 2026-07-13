@@ -26,24 +26,30 @@ export interface IUser {
   email:        string;
   role:         UserRole;
   fullName:     string;
+  rut:          string;
+  birthDate:    string;
   phone?:       string;
+  address?:     string;
   avatarUrl?:   string;
   location?:    GeoPoint;
-  createdAt:    string; // ISO 8601
+  createdAt:    string;
 }
 
-// ---------- BUSINESS ----------
+// Agregar campos a IBusiness
 export interface IBusiness {
   id:             string;
   ownerId:        string;
   name:           string;
+  businessRut:    string;
+  category:       string;
   description:    string;
   history?:       string;
   location:       GeoPoint;
   schedule:       Schedule;
   contactInfo:    ContactInfo;
   ordersEnabled:  boolean;
-  avgRating?:     number;  // calculado
+  isVerified:     boolean;
+  avgRating?:     number;
   totalReviews?:  number;
   createdAt:      string;
 }

@@ -1,4 +1,7 @@
+// src/shared/dtos/business.dto.ts
+
 import { z } from 'zod';
+import { RutSchema, BusinessCategorySchema } from './auth.dto';
 
 const ScheduleDaySchema = z.object({
   open:   z.string().regex(/^\d{2}:\d{2}$/),
@@ -8,6 +11,8 @@ const ScheduleDaySchema = z.object({
 
 export const CreateBusinessDto = z.object({
   name:          z.string().min(2).max(120),
+  businessRut:   RutSchema,
+  category:      BusinessCategorySchema,
   description:   z.string().min(10).max(1000),
   history:       z.string().max(2000).optional(),
   lat:           z.number().min(-90).max(90),
